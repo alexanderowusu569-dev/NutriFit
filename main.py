@@ -1440,9 +1440,9 @@ elif page == "AI Assistant":
             st.markdown(question)
 
         with st.chat_message("assistant"):
-            with st.spinner("Thinking..."):
-                try:
-                    response = groq_client.chat.completions.create(
+            try:
+                with st.spinner("Thinking..."):
+                    stream = groq_client.chat.completions.create(
                         model=AI_MODEL,
                         messages=[
                             {"role": "system", "content": (
@@ -1456,15 +1456,24 @@ elif page == "AI Assistant":
                         ],
                         temperature=0.4,
                         max_tokens=700,
+                        stream=True,
                     )
-                    answer = clean(response.choices[0].message.content)
-                    st.markdown(answer)
-                    st.session_state.messages.append({"role": "assistant", "content": answer})
-                    st.session_state.chat_id = save(
-                        "chat", st.session_state.messages[0]["content"][:60],
-                        json.dumps(st.session_state.messages), item_id=st.session_state.chat_id)
-                except Exception as e:
-                    st.error(f"The assistant couldn't answer: {friendly(e)}.")
+                box, raw = st.empty(), ""
+                for chunk in stream:
+                    if not chunk.choices:
+                        continue
+                    raw += chunk.choices[0].delta.content or ""
+                    # hide the model's "thinking", even before it has finished
+                    shown = clean(re.sub(r"<think>(?:(?!</think>).)*$", "", raw, flags=re.S))
+                    box.markdown(shown + " ▌")
+                answer = clean(raw)
+                box.markdown(answer)
+                st.session_state.messages.append({"role": "assistant", "content": answer})
+                st.session_state.chat_id = save(
+                    "chat", st.session_state.messages[0]["content"][:60],
+                    json.dumps(st.session_state.messages), item_id=st.session_state.chat_id)
+            except Exception as e:
+                st.error(f"The assistant couldn't answer: {friendly(e)}.")
 
     if st.session_state.messages and st.button("Start a new chat"):
         st.session_state.messages = []
