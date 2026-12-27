@@ -17,6 +17,7 @@ from groq import Groq
 
 import db
 import jelly
+import effects
 
 def get_secret(name, default=None):
     """Read a setting from Streamlit secrets, then from environment variables."""
@@ -416,6 +417,7 @@ h2.section::before{content:"";width:6px;height:1.15em;border-radius:4px;backgrou
 </style>
 """, unsafe_allow_html=True)
 
+effects.on()
 jelly.scroll()
 PAGE_THEME = {
     "My Profile": ("profile", "#C45C8A"),
