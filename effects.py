@@ -30,6 +30,14 @@ CODE = """
 @media (prefers-reduced-motion: reduce) {
   .split i, [data-testid="stSpinner"]::before, [data-testid="stSpinner"]::after { animation: none !important; }
 }
+/* Home plate turns on hover; card icons wiggle */
+.hero-art > svg:first-child { transition: rotate 1.2s ease; }
+.hero-art:hover > svg:first-child { rotate: 25deg; }
+[class*="st-key-card_"]:hover .icon { animation: nutri-wiggle .5s ease; }
+@keyframes nutri-wiggle { 30% { rotate: -12deg; } 70% { rotate: 10deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-art > svg:first-child, [class*="st-key-card_"] .icon { transition: none !important; animation: none !important; rotate: none !important; }
+}
 </style>
 <script>
 (() => {
@@ -53,6 +61,19 @@ CODE = """
   const find = () => document.querySelectorAll(".kcal b").forEach(countUp);
   new MutationObserver(find).observe(document.body, { childList: true, subtree: true });
   find();
+  // Cards lean towards the mouse (computers only)
+  if (matchMedia("(hover: hover)").matches) {
+    let card = null;
+    document.addEventListener("pointermove", e => {
+      const now = e.target.closest('[class*="st-key-card_"]');
+      if (card && card !== now) card.style.transform = "";
+      card = now;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      card.style.transform = `perspective(700px) rotateX(${-y * 8}deg) rotateY(${x * 8}deg) translateY(-4px)`;
+    }, { passive: true });
+  }
 })();
 </script>
 """
