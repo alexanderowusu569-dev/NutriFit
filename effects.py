@@ -1,4 +1,4 @@
-"""Scanning line over the food photo, and calories that count up."""
+"""Scanning line, calorie count-up, growing macro bar and bouncing food loader."""
 import streamlit as st
 
 CODE = """
@@ -16,6 +16,19 @@ CODE = """
 @keyframes nutri-sweep { to { top: 100%; } }
 @media (prefers-reduced-motion: reduce) {
   .st-key-panel_scan_in ::after { animation: none !important; display: none; }
+}
+/* Macro bar grows into place */
+.split i { animation: nutri-grow .9s ease-out; }
+@keyframes nutri-grow { from { width: 0; } }
+/* Two bouncing foods beside every "please wait" message */
+[data-testid="stSpinner"]::before, [data-testid="stSpinner"]::after {
+  display: inline-block; font-size: 1.6rem; margin-right: .5rem; animation: nutri-hop .6s ease-in-out infinite alternate;
+}
+[data-testid="stSpinner"]::before { content: "🍎"; }
+[data-testid="stSpinner"]::after { content: "🥕"; animation-delay: .3s; }
+@keyframes nutri-hop { to { transform: translateY(-10px) rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .split i, [data-testid="stSpinner"]::before, [data-testid="stSpinner"]::after { animation: none !important; }
 }
 </style>
 <script>
