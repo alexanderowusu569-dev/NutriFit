@@ -14,7 +14,7 @@ CODE = """
   window.nutriJelly = true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const STRENGTH = 0.0012, MAX = 0.07;        // how much it stretches
+  const STRENGTH = 0.0030, MAX = 0.17;        // how much it stretches
   const STIFF = 0.14, DAMP = 0.82;            // how it wobbles
   const last = new WeakMap();
   let push = 0, value = 0, speed = 0, running = false;
