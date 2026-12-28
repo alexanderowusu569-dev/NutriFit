@@ -18,7 +18,7 @@ from groq import Groq
 import db
 import jelly
 import effects
-import food_loimport remember
+import remember
 
 def get_secret(name, default=None):
     """Read a setting from Streamlit secrets, then from environment variables."""
