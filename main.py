@@ -18,6 +18,7 @@ from groq import Groq
 import db
 import jelly
 import effects
+import food_log
 
 def get_secret(name, default=None):
     """Read a setting from Streamlit secrets, then from environment variables."""
@@ -429,6 +430,7 @@ PAGE_THEME = {
     "Allergy Centre": ("allergy", "#D9534F"),
     "Saved Information": ("saved", "#8E6BB0"),
     "About and Privacy": ("about", "#5B6F66"),
+        "Food Log": ("nutri", "#2A9D8F"),
 }
 
 
@@ -956,7 +958,7 @@ st.sidebar.markdown(
     '<div class="brand-sub">Food, nutrition and movement</div></div></div>',
     unsafe_allow_html=True)
 
-pages = ["Home", "My Profile", "AI Assistant", "Food Scanner", "Barcode Scanner", "Nutrition Centre",
+pages = ["Home", "My Profile", "AI Assistant", "Food Scanner", "Food Log", "Barcode Scanner", "Nutrition Centre",
          "Fitness Planner", "Allergy Centre", "Saved Information", "About and Privacy"]
 page = st.sidebar.radio("Menu", pages, key="page", label_visibility="collapsed")
 user = st.session_state.get("user")
@@ -1560,7 +1562,24 @@ elif page == "Food Scanner":
             if save("scan", d["title"], scan_markdown(d), d):
                 st.toast("Saved to your history")
             else:
-                hint_signin()
+                hint_signin() 
+                user = st.session_state.get("user")
+        if user:
+            meal = st.selectbox("Meal", food_log.MEALS, key="log_meal")
+            if st.button("Add to food log"):
+                food_log.add_entry(user["id"], date.today(), meal, d["title"], d["calories"])
+                st.success("Added to your food log")
+        else:
+            st.caption("Sign in to add this meal to your food log.")                
+                
+# ---------- Food Log ----------
+elif page == "Food Log":
+    header("Food Log", "Keep track of what you eat each day.")
+    user = st.session_state.get("user")
+    if user:
+        food_log.show_food_log(user["id"])
+    else:
+        st.info("Sign in from the sidebar to keep a food log.")
 
 # ---------- Barcode Scanner ----------
 elif page == "Barcode Scanner":
@@ -2027,10 +2046,12 @@ elif page == "Saved Information":
             sure = st.checkbox("I understand")
             c1, c2 = st.columns(2)
             if c1.button("Delete all saved items", disabled=not sure):
+                food_log.delete_user(user["id"])
                 db.delete_all(user["id"])
                 st.session_state.chat_id = None
                 st.rerun()
             if c2.button("Delete my account", disabled=not sure):
+                food_log.delete_user(user["id"])
                 db.delete_account(user["id"])
                 st.session_state.user = None
                 st.session_state.profile = {}
