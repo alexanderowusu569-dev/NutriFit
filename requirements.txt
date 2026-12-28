@@ -5,3 +5,4 @@ reportlab
 Pillow
 opencv-python-headless
 psycopg[binary]>=3.1
+extra-streamlit-components
