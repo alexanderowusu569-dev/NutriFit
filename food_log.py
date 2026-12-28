@@ -3,7 +3,7 @@ import os
 from datetime import date, timedelta
 
 import pandas as pd
-import psycopg2
+import psycopg
 import streamlit as st
 
 
@@ -17,13 +17,9 @@ def database_url():
 
 
 def run(sql, params=()):
-    conn = psycopg2.connect(database_url())
-    try:
-        with conn, conn.cursor() as cur:
-            cur.execute(sql, params)
-            return cur.fetchall() if cur.description else []
-    finally:
-        conn.close()
+    with psycopg.connect(database_url()) as conn:   # commits and closes on exit
+        cur = conn.execute(sql, params)
+        return cur.fetchall() if cur.description else []
 
 
 @st.cache_resource
