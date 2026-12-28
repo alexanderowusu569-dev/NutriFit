@@ -1,5 +1,5 @@
 """Daily food log for NutriFit AI. Needs DATABASE_URL in Streamlit secrets."""
-import uuid
+import os
 from datetime import date, timedelta
 
 import pandas as pd
@@ -7,8 +7,17 @@ import psycopg2
 import streamlit as st
 
 
+def database_url():
+    try:
+        if "DATABASE_URL" in st.secrets:
+            return st.secrets["DATABASE_URL"]
+    except Exception:
+        pass
+    return os.environ.get("DATABASE_URL")
+
+
 def run(sql, params=()):
-    conn = psycopg2.connect(st.secrets["DATABASE_URL"])
+    conn = psycopg2.connect(database_url())
     try:
         with conn, conn.cursor() as cur:
             cur.execute(sql, params)
@@ -17,31 +26,40 @@ def run(sql, params=()):
         conn.close()
 
 
-def current_user():
-    # Without logins, each browser session gets its own private, temporary log.
-    if "user_id" not in st.session_state:
-        st.session_state.user_id = str(uuid.uuid4())
-    return st.session_state.user_id
-
-
-def show_food_log(user_id=None):
-    user_id = user_id or current_user()
+@st.cache_resource
+def setup():
     run("""CREATE TABLE IF NOT EXISTS food_log (
         id SERIAL PRIMARY KEY, user_id TEXT NOT NULL, day DATE NOT NULL,
         meal TEXT NOT NULL, food TEXT NOT NULL, kcal INTEGER NOT NULL)""")
 
-    st.header("Food log")
+
+MEALS = ["Breakfast", "Lunch", "Supper", "Snack"]
+
+
+def add_entry(user_id, day, meal, food, kcal):
+    setup()
+    run("INSERT INTO food_log (user_id, day, meal, food, kcal) VALUES (%s, %s, %s, %s, %s)",
+        (str(user_id), day, meal, food, int(kcal)))
+
+
+def delete_user(user_id):
+    setup()
+    run("DELETE FROM food_log WHERE user_id = %s", (str(user_id),))
+
+
+def show_food_log(user_id):
+    user_id = str(user_id)
+    setup()
+
     day = st.date_input("Day", date.today())
 
     with st.form("add_food", clear_on_submit=True):
-        meal = st.selectbox("Meal", ["Breakfast", "Lunch", "Supper", "Snack"])
+        meal = st.selectbox("Meal", MEALS)
         food = st.text_input("Food", placeholder="Waakye with egg")
         kcal = st.number_input("Calories (kcal)", 0, 5000, step=10)
         if st.form_submit_button("Add food"):
             if food.strip():
-                run("INSERT INTO food_log (user_id, day, meal, food, kcal) "
-                    "VALUES (%s, %s, %s, %s, %s)",
-                    (user_id, day, meal, food.strip(), int(kcal)))
+                add_entry(user_id, day, meal, food.strip(), kcal)
                 st.success("Food added")
             else:
                 st.warning("Type the name of the food first.")
