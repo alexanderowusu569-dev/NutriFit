@@ -451,10 +451,12 @@ def info(title, text):
 # ---------- Accounts and saving ----------
 @st.cache_resource
 def _setup_db():
+    remember.sync(get_secret("COOKIE_SECRET"))
     db.init()
 
 
 _setup_db()
+remember.sync(get_secret("COOKIE_SECRET"))
 
 
 # ---------- Online safeguards ----------
